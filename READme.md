@@ -1,4 +1,4 @@
-  # SkillSyncAI
+  # SkillSyncAI - My Full-Stack RAG Project
 
 SkillSyncAI is a full-stack student profile platform. Users can create an account, manage their academic profile, skills, projects, certifications, and resume, then ask an AI assistant questions about their uploaded resume.
 
