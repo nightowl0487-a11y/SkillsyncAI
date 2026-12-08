@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* ─── SkillSyncAI — Space-Themed Design Tokens (HSL) ─── */
+:root {
+  /* Surfaces */
+  --radius: 4px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Light theme (alternate) */
+  --bg: 0 0% 0%;
+  --bg-elevated: 220 10% 4%;
+  --bg-panel: 255 7% 94%;
+
+  --fg: 240 10% 98%;
+  --fg-muted: 225 8% 54%;
+  --fg-subtle: 225 7% 42%;
+
+  --border: 220 13% 90%;
+  --border-strong: 220 13% 80%;
+
+  --glow-mars: 15 83% 53%;
+  --glow-orbit: 220 78% 50%;
+
+  --success: 161 64% 40%;
+  --warning: 43 90% 60%;
+  --danger: 354 72% 65%;
+
+  /* Fonts */
+  --font-heading: "Barlow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+}
+
+[data-theme="light"] {
+  --bg: 0 0% 100%;
+  --bg-elevated: 220 10% 96%;
+  --bg-panel: 0 0% 96%;
+
+  --fg: 220 10% 5%;
+  --fg-muted: 225 8% 54%;
+  --fg-subtle: 225 7% 65%;
+
+  --border: 220 13% 88%;
+  --border-strong: 220 13% 80%;
+
+  --glow-mars: 15 83% 53%;
+  --glow-orbit: 220 78% 50%;
+
+  --success: 161 64% 40%;
+  --warning: 43 90% 60%;
+  --danger: 354 72% 65%;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: hsl(var(--bg));
+    color: hsl(var(--fg));
+    font-family: var(--font-body);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button, [role="button"], a[href] {
+    transition-property: color, background-color, border-color, transform, opacity;
+    transition-timing-function: var(--ease);
+    transition-duration: 300ms;
+  }
+  input, textarea, select {
+    transition-property: color, background-color, border-color;
+    transition-timing-function: var(--ease);
+    transition-duration: 300ms;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .text-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .animate-twinkle {
+    animation: twinkle var(--ease) infinite;
+  }
+  .animate-drift {
+    animation: drift var(--ease) infinite alternate;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@keyframes drift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(20px, -20px); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.1); }
+}
+@keyframes arrowShift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(4px); }
+}
+@keyframes scaleXDraw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

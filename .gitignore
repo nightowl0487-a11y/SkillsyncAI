@@ -1,0 +1,125 @@
+# ==========================
+# Python
+# ==========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+alembic.ini
+
+# Local ChromaDB vector-store data
+chromadb/
+
+ai/chromadb
+ai/document.pdf
+
+*/.env
+# ==========================
+# Environment Variables
+# ==========================
+.env
+
+# ==========================
+# IDE
+# ==========================
+.vscode/
+.idea/
+*.swp
+
+# ==========================
+# Logs
+# ==========================
+*.log
+
+# ==========================
+# SQLite
+# ==========================
+*.db
+*.sqlite3
+
+# ==========================
+# Testing
+# ==========================
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==========================
+# Build
+# ==========================
+build/
+dist/
+*.egg-info/
+
+# ==========================
+# FastAPI Uploads
+# ==========================
+uploads/
+media/
+
+# ==========================
+# Cloudinary
+# ==========================
+cloudinary_credentials.json
+
+# ==========================
+# Alembic
+# ==========================
+alembic/versions/__pycache__/
+
+# ==========================
+# OS Files
+# ==========================
+.DS_Store
+Thumbs.db
+
+# ==========================
+# Node / React
+# ==========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# React Build
+frontend/frontend/build/
+frontend/frontend/dist/
+
+# ==========================
+# Coverage
+# ==========================
+.coverage.*
+coverage.xml
+
+# ==========================
+# Mypy
+# ==========================
+.mypy_cache/
+
+# ==========================
+# Ruff
+# ==========================
+.ruff_cache/
+
+# ==========================
+# Pyright
+# ==========================
+.pyright/
+
+# ==========================
+# Temporary
+# ==========================
+*.tmp
+*.temp
+
+# ==========================
+# Secrets
+# ==========================
+*.pem
+*.key
+*.crt
