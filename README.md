@@ -127,18 +127,19 @@ Assessment routes are mounted under `/assesment`: authenticated users can list a
 
 ## Tests and quality checks
 
-Backend tests are in tests/. Test fixtures configure an in-memory SQLite database, while normal application execution expects DATABASE_URL to be configured.
+Backend tests are in `tests/`. Test fixtures configure an in-memory SQLite database, while normal application execution expects `DATABASE_URL` to be configured.
 
     pip install -r requirements-dev.txt
-    python -m pytest
+    python -m pytest -q
 
-Frontend production build:
+Frontend checks:
 
     cd frontend/frontend
     npm ci
+    npm run lint
     npm run build
 
-These commands are documented entry points, not a claim that tests or builds have already passed. Run them in the target environment and review failures.
+GitHub Actions runs backend tests and frontend lint/build checks for pull requests. The current frontend lint configuration still reports legacy unused-import/local warnings; undefined identifiers and invalid hook usage remain blocking errors.
 
 ## Deployment
 
