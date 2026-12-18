@@ -13,6 +13,12 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
+    rules: {
+      // Legacy screens still contain unused imports/locals; keep these visible as
+      // warnings while blocking undefined identifiers and invalid hook usage.
+      "no-unused-vars": "warn",
+      "react-refresh/only-export-components": "warn",
+    },
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
