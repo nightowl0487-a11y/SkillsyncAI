@@ -99,3 +99,40 @@ def test_assessment_submission_is_graded_and_checks_answer_count(
         headers=token_headers,
     )
     assert invalid.status_code == 400
+
+    invalid_option = client.post(
+        "/assesment/assesments/submit",
+        json={"assesment_id": assessment_id, "select_answers": [99]},
+        headers=token_headers,
+    )
+    assert invalid_option.status_code == 400
+
+
+def test_student_cannot_publish_assessment(client, token_headers):
+    response = client.post(
+        "/assesment/assesments/",
+        json=_assessment_payload(),
+        headers=token_headers,
+    )
+    assert response.status_code == 403
+
+
+def test_assessment_rejects_invalid_question_configuration(client, db):
+    admin_headers = _admin_headers(client, db)
+    empty = _assessment_payload()
+    empty["question"] = []
+    response = client.post(
+        "/assesment/assesments/",
+        json=empty,
+        headers=admin_headers,
+    )
+    assert response.status_code == 400
+
+    invalid_index = _assessment_payload()
+    invalid_index["question"][0]["correct_option_index"] = 3
+    response = client.post(
+        "/assesment/assesments/",
+        json=invalid_index,
+        headers=admin_headers,
+    )
+    assert response.status_code == 400
