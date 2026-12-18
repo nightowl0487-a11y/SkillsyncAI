@@ -138,7 +138,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#42, head `9990f6e`) passed **49 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
+A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#47, head `c3a3e02`) passed **49 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
 
 ## Deployment
 
