@@ -2,7 +2,7 @@ import pytest
 
 from auth.auth import verify_password
 from models.basemodel import Admin
-from scripts.create_admin import create_initial_admin
+from bootstrap_admin import create_initial_admin
 
 
 def test_create_initial_admin_hashes_password_and_normalizes_email(db):
