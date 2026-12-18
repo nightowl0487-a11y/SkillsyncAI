@@ -48,6 +48,7 @@ SkillSyncAI lets users manage academic profiles, skills, projects, and certifica
     ├── schemas/               # Pydantic schemas
     ├── tests/                 # Backend tests
     ├── main.py                # FastAPI entry point
+    ├── bootstrap_admin.py     # One-time initial administrator provisioning
     ├── requirements.txt
     ├── pyproject.toml
     ├── render.yaml
