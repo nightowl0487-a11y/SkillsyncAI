@@ -10,7 +10,7 @@ def _create_admin_and_login(client, db):
     ))
     db.commit()
     response = client.post("/admin/login", json={
-        "email": "root-admin@example.com",
+        "email": "  ROOT-ADMIN@EXAMPLE.COM ",
         "password": "root-admin-password",
     })
     assert response.status_code == 200
@@ -31,7 +31,7 @@ def test_admin_registration_hashes_password(client, db):
     headers = _create_admin_and_login(client, db)
     response = client.post("/admin/register", headers=headers, json={
         "name": "Admin",
-        "email": "admin@example.com",
+        "email": "  Admin@Example.COM  ",
         "password": "secure-admin-password",
         "correct_password": "secure-admin-password",
     })
