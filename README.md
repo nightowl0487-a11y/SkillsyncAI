@@ -139,7 +139,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is configured for backend tests and frontend lint/build checks. The security implementation PR #2 passed backend pytest (**47 passed, 1 deprecation warning**) and frontend lint/build. The frontend lint step passed with legacy warnings, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The dependency audit reported **2 moderate vulnerabilities** involving `@tailwindcss/typography` and `postcss-selector-parser`; these remain follow-up items and are not represented as fixed. The README-only PR #3 does not yet have a run associated with its latest head commit.
+A GitHub Actions CI workflow is configured for backend tests and frontend lint/build checks. The security implementation PR #2's preceding backend run passed **47 tests** (1 `langchain-community` deprecation warning). Its latest frontend run passed npm ci, ESLint, and Vite production build; after removing the unused `@tailwindcss/typography` plugin and its vulnerable parser dependency, npm audit reports **0 known vulnerabilities**. ESLint still reports **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). Backend pytest is being rerun for the latest PR head. The README-only PR #3 does not yet have a run associated with its latest head commit.
 
 ## Deployment
 
