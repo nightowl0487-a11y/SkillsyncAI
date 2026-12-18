@@ -41,8 +41,26 @@ export default function Resume() {
   }, []);
 
   useEffect(() => {
-    loadResume();
-  }, [loadResume]);
+    let active = true;
+    getResume()
+      .then((data) => {
+        if (active) setResume(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err.response?.status === 404) {
+          setResume(null);
+        } else {
+          setError(err.response?.data?.detail || "Unable to load your resume.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleUpload = async (event) => {
     const file = event.target.files?.[0];
