@@ -122,6 +122,9 @@ Vite normally serves the client at http://localhost:5173. The frontend package d
 
 The live OpenAPI schema at /docs is the source of truth for methods, parameters, and request/response models.
 
+Assessment routes are mounted under `/assesment`: authenticated users can list and read published assessments and submit answers; only administrators can publish assessments. Grading returns a score but does not currently persist a per-user attempt or result.
+
+
 ## Tests and quality checks
 
 Backend tests are in tests/. Test fixtures configure an in-memory SQLite database, while normal application execution expects DATABASE_URL to be configured.
@@ -147,6 +150,7 @@ render.yaml defines a Render API service, static frontend, and PostgreSQL databa
 - Use a unique, high-entropy SECRET_KEY outside local development.
 - Configure CORS_ORIGINS with the exact deployed frontend origin; wildcard origins are intentionally ignored because credentialed CORS is enabled.
 - Verify ownership checks for every student-owned resource.
+- The project update handler at `PUT /projects/update-project/{project_id}` remains a known defect outside the current security change and should not be relied on until separately repaired.
 - Enforce upload size/content limits and define resume retention/deletion policies.
 - Never expose real student resumes or personal information in public screenshots, fixtures, or logs.
 - Add rate limits, structured logging, dependency scanning, and production-grade migrations before public production use.
