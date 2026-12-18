@@ -13,7 +13,11 @@ export default function Settings() {
   const name = user?.name || email.split("@")[0] || "CREW";
 
   const handleLogout = async () => {
-    try { await logoutUser(); } catch {}
+    try {
+      await logoutUser();
+    } catch {
+      // Local navigation still ends the client session if the API is unavailable.
+    }
     window.location.href = "/login";
   };
 
