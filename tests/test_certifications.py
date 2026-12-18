@@ -28,6 +28,7 @@ def test_student_can_view_own_certifications(client, token_headers, db):
 
 
 def test_student_cannot_view_another_students_certifications(client, token_headers, db):
+    _create_student(db, "testuser@example.com", "Current Student")
     other = _create_student(db, "other@example.com", "Other Student")
     db.add(certification(sid=other.sid, title="Private Certificate"))
     db.commit()
