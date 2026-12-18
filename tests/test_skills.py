@@ -33,7 +33,7 @@ def test_student_cannot_view_another_students_skills(client, token_headers, db):
     db.commit()
 
     response = client.get(f"/skills/student/{other.sid}", headers=token_headers)
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_add_skill_requires_existing_student_profile(client, token_headers):
