@@ -3,7 +3,6 @@ from pathlib import Path
 from jose import JWTError, jwt
 from fastapi import HTTPException, Header, Query
 from dotenv import load_dotenv
-from passlib.exc import InvalidHashError, UnknownHashError
 import os
 import bcrypt
 from passlib.hash import pbkdf2_sha256
@@ -35,7 +34,7 @@ def verify_password(plain_password: str, hashed_password: str):
 
     try:
         return pbkdf2_sha256.verify(plain_password, hashed_password)
-    except (InvalidHashError, UnknownHashError, ValueError, TypeError):
+    except (ValueError, TypeError):
         # Legacy plaintext administrator passwords are handled only by the
         # administrator login migration path, never accepted here.
         return False
