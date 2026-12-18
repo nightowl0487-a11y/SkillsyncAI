@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeToggle } from "../../context/ThemeContext";
+import { Button } from "../ui/Button";
 import { Bell, Search, Settings, LogOut, Menu, Zap } from "lucide-react";
 
 export function Topbar() {
