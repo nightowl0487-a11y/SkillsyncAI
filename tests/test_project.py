@@ -142,9 +142,15 @@ def test_project_endpoints_cannot_access_another_students_data(
     assert update_response.status_code == 404
     assert delete_response.status_code == 404
 
-    # Verify that rejected requests did not mutate or delete the other project.
-    db.refresh(other_project)
-    assert other_project.title == "Private project"
+    # Verify persisted state through a fresh query. The API dependency and
+    # fixture can expire/detach ORM instances across request transactions.
+    persisted_project = (
+        db.query(ProjectModel)
+        .filter(ProjectModel.pid == other_project.pid)
+        .first()
+    )
+    assert persisted_project is not None
+    assert persisted_project.title == "Private project"
 
 
 def test_delete_my_project(client, token_headers):
