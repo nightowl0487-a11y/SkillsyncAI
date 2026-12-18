@@ -135,6 +135,8 @@ def update_resume(
 
     update_data = payload.model_dump(exclude_unset=True)
     if "file_data" in update_data and update_data["file_data"] is not None:
+        if len(update_data["file_data"]) > MAX_RESUME_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="Resume file must be 10 MB or smaller")
         if not update_data["file_data"].startswith(b"%PDF-"):
             raise HTTPException(status_code=400, detail="Uploaded resume data is not a valid PDF")
     for key, value in update_data.items():
