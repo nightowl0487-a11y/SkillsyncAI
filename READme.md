@@ -12,6 +12,8 @@ SkillSyncAI is a full-stack student profile platform. Users can create an accoun
 - FastAPI Swagger and ReDoc documentation
 - React and Vite frontend
 
+
+
 ## Tech Stack
 
 | Area | Technologies |
