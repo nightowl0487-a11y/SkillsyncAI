@@ -139,7 +139,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-GitHub Actions runs backend tests and frontend lint/build checks for pull requests. The current frontend lint configuration still reports legacy unused-import/local warnings; undefined identifiers and invalid hook usage remain blocking errors.
+A GitHub Actions CI workflow is included in this branch for backend tests and frontend lint/build checks. The workflow is not yet present on `main`, so it cannot validate this PR until it is merged into the default branch; no CI result is claimed here. The current frontend lint configuration may report legacy unused-import/local warnings; undefined identifiers and invalid hook usage remain blocking errors.
 
 ## Deployment
 
