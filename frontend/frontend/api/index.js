@@ -137,7 +137,7 @@ export async function aiChat(message) {
 
 // ─── Assessments ─────────────────────────────────────────────────────────
 export async function getAssessments() {
-  const response = await api.get("/assesments/assesments/");
+  const response = await api.get("/assesment/assesments/");
   return response.data;
 }
 
