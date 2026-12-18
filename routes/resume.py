@@ -68,7 +68,12 @@ async def resume_gist(
     if not resume.file_data:
         raise HTTPException(status_code=404, detail="file_data is not found")
 
-    retriever = embedding_documents(resume.file_data)
+    try:
+        retriever = embedding_documents(resume.file_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Resume processing is unavailable") from exc
     if retriever is None:
         raise HTTPException(status_code=503, detail="Resume retriever is unavailable")
 

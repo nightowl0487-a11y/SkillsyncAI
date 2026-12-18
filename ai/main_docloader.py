@@ -20,17 +20,13 @@ API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
 
 def embedding_documents(data: bytes):
-    """Return a retriever containing only the supplied PDF's content."""
+    """Return a retriever containing only the supplied PDF's content.
+
+    PDF parsing errors are normalized to ValueError so the API can return a
+    safe client error. Provider/embedding errors remain distinct.
+    """
     if not data or not data.startswith(b"%PDF-"):
         raise ValueError("A valid PDF document is required")
-
-    if not API_KEY:
-        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is not configured")
-
-    embedding = GoogleGenerativeAIEmbeddings(
-        model="models/gemini-embedding-2",
-        google_api_key=API_KEY,
-    )
 
     pdf_path = None
     try:
@@ -43,7 +39,10 @@ def embedding_documents(data: bytes):
             chunk_size=1000,
             chunk_overlap=200,
         )
-        documents = splitter.split_documents(loader.load())
+        try:
+            documents = splitter.split_documents(loader.load())
+        except Exception as exc:
+            raise ValueError("The uploaded PDF could not be parsed") from exc
     finally:
         if pdf_path and os.path.exists(pdf_path):
             os.unlink(pdf_path)
@@ -51,6 +50,13 @@ def embedding_documents(data: bytes):
     if not documents:
         raise ValueError("The uploaded PDF contains no readable text")
 
+    if not API_KEY:
+        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY is not configured")
+
+    embedding = GoogleGenerativeAIEmbeddings(
+        model="models/gemini-embedding-2",
+        google_api_key=API_KEY,
+    )
     vector_store = Chroma.from_documents(
         documents=documents,
         embedding=embedding,
