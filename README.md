@@ -139,7 +139,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is configured for backend tests and frontend lint/build checks. The security implementation PR #2's preceding backend run passed **47 tests** (1 `langchain-community` deprecation warning). Its latest frontend run passed npm ci, ESLint, and Vite production build; after removing the unused `@tailwindcss/typography` plugin and its vulnerable parser dependency, npm audit reports **0 known vulnerabilities**. ESLint still reports **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). Backend pytest is being rerun for the latest PR head. The README-only PR #3 does not yet have a run associated with its latest head commit.
+A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. PR #2's latest CI run passed **47 backend tests** (1 `langchain-community` deprecation warning); frontend npm ci, dependency audit, ESLint, and Vite production build also passed. After removing the unused `@tailwindcss/typography` plugin and its vulnerable parser dependency, npm audit reports **0 known vulnerabilities**. ESLint still reports **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
 
 ## Deployment
 
@@ -162,7 +162,7 @@ render.yaml defines a Render API service, static frontend, and PostgreSQL databa
 - Consolidate environment configuration and publish a safe .env.example.
 - Test authentication, role checks, and ownership boundaries across all route groups.
 - Harden PDF upload validation and AI failure handling.
-- Add CI for backend tests and frontend build checks.
+- Expand CI with API integration tests and frontend end-to-end coverage.
 - Publish privacy-safe screenshots and a reproducible demo walkthrough.
 
 ## License
