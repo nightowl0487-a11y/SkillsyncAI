@@ -149,6 +149,7 @@ render.yaml defines a Render API service, static frontend, and PostgreSQL databa
 
 - Keep database credentials, JWT signing keys, and AI keys out of source control.
 - Use a unique, high-entropy SECRET_KEY outside local development.
+- Send JWTs only in the `Authorization: Bearer` header; authentication tokens in query strings are rejected to avoid leakage through URLs and access logs.
 - Configure CORS_ORIGINS with the exact deployed frontend origin; wildcard origins are intentionally ignored because credentialed CORS is enabled.
 - Verify ownership checks for every student-owned resource.
 - The project update handler at `PUT /projects/update-project/{project_id}` remains a known defect outside the current security change and should not be relied on until separately repaired.
