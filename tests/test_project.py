@@ -1,6 +1,5 @@
-def create_project_student(client, token_headers, sid=201):
+def create_project_student(client, token_headers):
     student_data = {
-        "sid": sid,
         "name": "Test User",
         "dept": "CS",
         "email": "testuser@example.com",
@@ -14,11 +13,11 @@ def create_project_student(client, token_headers, sid=201):
         headers=token_headers,
     )
     assert response.status_code in (200, 201)
-    return student_data
+    return response.json()
 
 
 def test_create_and_list_my_projects(client, token_headers):
-    create_project_student(client, token_headers)
+    student = create_project_student(client, token_headers)
 
     created = client.post(
         "/projects/add-project",
@@ -29,7 +28,7 @@ def test_create_and_list_my_projects(client, token_headers):
     project = created.json()
     assert project["title"] == "Portfolio API"
     assert project["description"] == "A FastAPI project"
-    assert project["sid"] == 201
+    assert project["sid"] == student["sid"]
 
     listed = client.get("/projects/my-projects", headers=token_headers)
     assert listed.status_code == 200
@@ -47,7 +46,7 @@ def test_add_project_requires_student_profile(client, token_headers):
 
 
 def test_delete_my_project(client, token_headers):
-    create_project_student(client, token_headers, sid=202)
+    create_project_student(client, token_headers)
 
     created = client.post(
         "/projects/add-project",
