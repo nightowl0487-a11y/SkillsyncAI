@@ -100,9 +100,9 @@ From the repository root:
 
 The admin registration API intentionally requires an existing administrator, so it cannot create the first admin account. After configuring `DATABASE_URL` and the JWT settings above, run this command once from the repository root on a trusted server shell:
 
-    python -m scripts.create_admin
+    python bootstrap_admin.py
 
-The command prompts for the administrator name, email, and password (minimum 12 characters), confirms the password, stores only its password hash, and refuses to run if an administrator already exists. Do not expose this bootstrap operation as a public HTTP endpoint. Once the first administrator exists, use the authenticated `POST /admin/register` endpoint to add further administrators.
+The existing `bootstrap_admin.py` command prompts for the administrator name, email, and password (minimum 12 characters), confirms the password, stores only its password hash, and refuses to run if an administrator already exists. Do not expose this bootstrap operation as a public HTTP endpoint. Once the first administrator exists, use the authenticated `POST /admin/register` endpoint to add further administrators.
 
 ### Frontend
 
