@@ -1,0 +1,164 @@
+# SkillSyncAI
+
+> A full-stack student profile and career-readiness platform with resume-aware AI assistance.
+
+SkillSyncAI lets users manage academic profiles, skills, projects, and certifications, upload a PDF resume, and ask questions grounded in that document.
+
+## Capabilities
+
+- Account registration and password-based login with JWT authentication.
+- Student profile, skills, projects, and certification management.
+- PDF resume upload and metadata management.
+- Resume question answering using retrieval-augmented generation (RAG).
+- Google Gemini integration with optional OpenRouter fallback.
+- FastAPI Swagger UI and ReDoc documentation.
+- React web client built with Vite.
+
+**Project status:** An actively developed portfolio application. This README does not claim production hardening or successful test/build status without a corresponding run.
+
+## Technology
+
+| Layer | Implementation |
+|---|---|
+| Web client | React 19, Vite 8, Axios, Material UI, React Bootstrap |
+| API | Python, FastAPI, Uvicorn |
+| Persistence | PostgreSQL, SQLAlchemy |
+| Validation | Pydantic v2 |
+| Authentication | JWT, password hashing, Google authentication dependencies |
+| AI / retrieval | LangChain, Google Gemini, optional OpenRouter, Chroma integration |
+| PDF processing | PyPDF |
+| Deployment | Render Blueprint (render.yaml) |
+
+## Architecture
+
+1. The React client sends requests to FastAPI.
+2. FastAPI validates requests and applies authentication dependencies.
+3. SQLAlchemy reads and writes user, student, and related profile records.
+4. Resume analysis retrieves passages from the authenticated student's stored PDF and sends grounded context to the configured language model.
+
+## Repository layout
+
+    .
+    ├── ai/                    # LLM initialization and document/RAG utilities
+    ├── auth/                  # Password hashing and JWT helpers
+    ├── database/              # SQLAlchemy engine and sessions
+    ├── frontend/frontend/     # React + Vite application
+    ├── models/                # SQLAlchemy models
+    ├── routes/                # FastAPI route modules
+    ├── schemas/               # Pydantic schemas
+    ├── tests/                 # Backend tests
+    ├── main.py                # FastAPI entry point
+    ├── requirements.txt
+    ├── pyproject.toml
+    ├── render.yaml
+    └── README.md
+
+## Prerequisites
+
+- Python 3.12 or newer (pyproject.toml).
+- Node.js compatible with Vite 8 and npm.
+- PostgreSQL.
+- Gemini API key for AI resume features; OpenRouter is optional.
+
+## Local setup
+
+### Environment configuration
+
+The application reads environment files from component directories. Create these files locally before starting the API.
+
+database/.env
+    DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/skillsyncai
+
+auth/.env
+    SECRET_KEY=replace-with-a-long-random-secret
+    ALGORITHM=HS256
+    ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+ai/.env
+    GEMINI_API_KEY=your-gemini-api-key
+    OPENROUTER_API_KEY=your-openrouter-api-key
+
+The AI module also recognizes GOOGLE_API_KEY. Never commit real environment files or credentials.
+
+### Backend
+
+From the repository root:
+
+    python -m venv .venv
+    # macOS / Linux
+    source .venv/bin/activate
+    # Windows PowerShell
+    # .venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
+    uvicorn main:app --reload --host 127.0.0.1 --port 8000
+
+- API root: http://localhost:8000/
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+
+### Frontend
+
+In a second terminal:
+
+    cd frontend/frontend
+    npm ci
+    npm run dev
+
+Vite normally serves the client at http://localhost:5173. The frontend package declares dev, build, lint, and preview scripts. Check the frontend API client configuration before changing the backend URL.
+
+## API areas
+
+| Prefix | Responsibility |
+|---|---|
+| /auth | Registration, login, token verification, current user |
+| /ai | AI assistant endpoints |
+| /students | Student profile operations |
+| /skills | Skill management |
+| /certifications | Certification management |
+| /projects | Project management |
+| /resume | PDF upload and resume-grounded question answering |
+| /assesment | Assessment endpoints |
+| /admin | Administrative endpoints |
+
+The live OpenAPI schema at /docs is the source of truth for methods, parameters, and request/response models.
+
+## Tests and quality checks
+
+Backend tests are in tests/. Test fixtures configure an in-memory SQLite database, while normal application execution expects DATABASE_URL to be configured.
+
+    pip install pytest
+    python -m pytest
+
+Frontend production build:
+
+    cd frontend/frontend
+    npm ci
+    npm run build
+
+These commands are documented entry points, not a claim that tests or builds have already passed. Run them in the target environment and review failures.
+
+## Deployment
+
+render.yaml defines a Render API service, static frontend, and PostgreSQL database. Configure the required environment variables and AI credentials before deployment. The security-fix branch reads comma-separated explicit frontend origins from CORS_ORIGINS while retaining the known local and existing demo origins; ensure the deployed static-site origin is included in that setting.
+
+## Security and operational notes
+
+- Keep database credentials, JWT signing keys, and AI keys out of source control.
+- Use a unique, high-entropy SECRET_KEY outside local development.
+- Configure CORS_ORIGINS with the exact deployed frontend origin; wildcard origins are intentionally ignored because credentialed CORS is enabled.
+- Verify ownership checks for every student-owned resource.
+- Enforce upload size/content limits and define resume retention/deletion policies.
+- Never expose real student resumes or personal information in public screenshots, fixtures, or logs.
+- Add rate limits, structured logging, dependency scanning, and production-grade migrations before public production use.
+
+## Roadmap
+
+- Consolidate environment configuration and publish a safe .env.example.
+- Test authentication, role checks, and ownership boundaries across all route groups.
+- Harden PDF upload validation and AI failure handling.
+- Add CI for backend tests and frontend build checks.
+- Publish privacy-safe screenshots and a reproducible demo walkthrough.
+
+## License
+
+No root-level license file was identified during this review. Contact the repository owner before reusing or redistributing the code.
