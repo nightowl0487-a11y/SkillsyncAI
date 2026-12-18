@@ -3,7 +3,7 @@
 Run after configuring database/.env and auth/.env:
     python bootstrap_admin.py
 
-The script refuses to run if an administrator already exists.
+The command is one-time: it refuses to run after an administrator exists.
 """
 from getpass import getpass
 
@@ -12,31 +12,49 @@ from database.database import Session, engine
 from models.basemodel import Admin, Base
 
 
-def main() -> None:
-    Base.metadata.create_all(bind=engine)
-    db = Session()
+def create_initial_admin(db, *, name: str, email: str, password: str) -> Admin:
+    """Create the first administrator; never expose this operation as an API."""
+    name = name.strip()
+    email = email.strip().lower()
+    if not name or not email:
+        raise ValueError("Name and email are required.")
+    if len(password) < 12:
+        raise ValueError("Administrator passwords must be at least 12 characters.")
+    if db.query(Admin).first():
+        raise ValueError(
+            "An administrator already exists. Sign in as an administrator "
+            "and use POST /admin/register to add another."
+        )
+
+    admin = Admin(name=name, email=email, password=hash_password(password))
+    db.add(admin)
     try:
-        if db.query(Admin).first():
-            raise SystemExit("An administrator already exists; bootstrap is disabled.")
-
-        name = input("Administrator name: ").strip()
-        email = input("Administrator email: ").strip().lower()
-        password = getpass("Administrator password: ")
-        confirmation = getpass("Confirm password: ")
-
-        if not name or not email or not password:
-            raise SystemExit("Name, email, and password are required.")
-        if password != confirmation:
-            raise SystemExit("Passwords do not match.")
-
-        db.add(Admin(name=name, email=email, password=hash_password(password)))
         db.commit()
-        print(f"Administrator account created for {email}.")
     except Exception:
         db.rollback()
         raise
+    db.refresh(admin)
+    return admin
+
+
+def main() -> None:
+    Base.metadata.create_all(bind=engine)
+    name = input("Administrator name: ").strip()
+    email = input("Administrator email: ").strip()
+    password = getpass("Administrator password (12+ characters): ")
+    confirmation = getpass("Confirm password: ")
+    if password != confirmation:
+        raise SystemExit("Passwords do not match.")
+
+    db = Session()
+    try:
+        admin = create_initial_admin(db, name=name, email=email, password=password)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     finally:
         db.close()
+
+    print(f"Initial administrator created for {admin.email}.")
 
 
 if __name__ == "__main__":
