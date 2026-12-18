@@ -37,4 +37,4 @@ def test_student_cannot_view_another_students_certifications(client, token_heade
         f"/certifications/student/{other.sid}",
         headers=token_headers,
     )
-    assert response.status_code == 403
+    assert response.status_code == 404
