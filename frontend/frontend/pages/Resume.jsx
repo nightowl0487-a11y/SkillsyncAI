@@ -29,12 +29,14 @@ export default function Resume() {
     try {
       const data = await getResume();
       setResume(data);
+      return true;
     } catch (err) {
       if (err.response?.status === 404) {
         setResume(null);
-      } else {
-        setError(err.response?.data?.detail || "Unable to load your resume.");
+        return true;
       }
+      setError(err.response?.data?.detail || "Unable to load your resume.");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -83,8 +85,12 @@ export default function Resume() {
     setSuggestions("");
     try {
       await uploadResume(file);
-      await loadResume();
-      setSuccess("Resume uploaded successfully.");
+      const refreshed = await loadResume();
+      if (refreshed) {
+        setSuccess("Resume uploaded successfully.");
+      } else {
+        setError("Resume uploaded, but its saved details could not be refreshed. Reload the page to check its status.");
+      }
     } catch (err) {
       setError(err.response?.data?.detail || "Unable to upload your resume.");
     } finally {
