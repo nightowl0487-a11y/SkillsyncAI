@@ -19,6 +19,20 @@ def create_assessment(
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
 
+    if not data.question:
+        raise HTTPException(status_code=400, detail="An assessment must contain at least one question")
+    for index, item in enumerate(data.question):
+        if not item.question_options:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index + 1} must contain at least one option",
+            )
+        if not 0 <= item.correct_option_index < len(item.question_options):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index + 1} has an invalid correct option index",
+            )
+
     assessment = Assesment(title=data.title, description=data.description)
     db.add(assessment)
     db.flush()
@@ -118,6 +132,13 @@ def submit_assessment(
             status_code=400,
             detail="Answer count must match the number of assessment questions",
         )
+
+    for index, (selected, question) in enumerate(zip(submission.select_answers, questions)):
+        if not 0 <= selected < len(question.options):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Answer {index + 1} is not a valid option for its question",
+            )
 
     score = sum(
         selected == question.correct_option_index
