@@ -138,7 +138,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#42, head `9990f6e`) passed **47 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
+A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#42, head `9990f6e`) passed **49 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
 
 ## Deployment
 
@@ -152,7 +152,7 @@ render.yaml defines a Render API service, static frontend, and PostgreSQL databa
 - Configure CORS_ORIGINS with the exact deployed frontend origin; wildcard origins are intentionally ignored because credentialed CORS is enabled.
 - Verify ownership checks for every student-owned resource.
 - Project update and ownership fixes are tracked in the separate, stacked PR #5. Do not rely on those fixes in the default branch until PR #2 is merged, PR #5 is retargeted to `main`, and its CI checks pass.
-- Enforce upload size/content limits and define resume retention/deletion policies.
+- Resume PDF uploads and replacements are limited to 10 MB and checked for a PDF signature; define retention/deletion policies and test limits at the hosting layer.
 - Never expose real student resumes or personal information in public screenshots, fixtures, or logs.
 - Add rate limits, structured logging, dependency scanning, and production-grade migrations before public production use.
 
@@ -160,7 +160,7 @@ render.yaml defines a Render API service, static frontend, and PostgreSQL databa
 
 - Consolidate environment configuration and publish a safe .env.example.
 - Test authentication, role checks, and ownership boundaries across all route groups.
-- Harden PDF upload validation and AI failure handling.
+- Define resume retention/deletion policies and improve AI provider failure handling.
 - Expand CI with API integration tests and frontend end-to-end coverage.
 - Publish privacy-safe screenshots and a reproducible demo walkthrough.
 
