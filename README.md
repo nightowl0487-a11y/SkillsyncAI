@@ -96,6 +96,14 @@ From the repository root:
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
 
+### Create the first administrator
+
+The admin registration API intentionally requires an existing administrator, so it cannot create the first admin account. After configuring `DATABASE_URL` and the JWT settings above, run this command once from the repository root on a trusted server shell:
+
+    python -m scripts.create_admin
+
+The command prompts for the administrator name, email, and password (minimum 12 characters), confirms the password, stores only its password hash, and refuses to run if an administrator already exists. Do not expose this bootstrap operation as a public HTTP endpoint. Once the first administrator exists, use the authenticated `POST /admin/register` endpoint to add further administrators.
+
 ### Frontend
 
 In a second terminal:
