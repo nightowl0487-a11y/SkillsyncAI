@@ -41,7 +41,7 @@ def test_assessment_creation_requires_admin(client):
     assert response.status_code == 401
 
 
-def test_admin_can_publish_and_authenticated_student_can_read_assessment(
+def test_admin_can_create_and_authenticated_student_can_read_assessment(
     client, token_headers, db
 ):
     admin_headers = _admin_headers(client, db)
@@ -108,7 +108,7 @@ def test_assessment_submission_is_graded_and_checks_answer_count(
     assert invalid_option.status_code == 400
 
 
-def test_student_cannot_publish_assessment(client, token_headers):
+def test_student_cannot_create_assessment(client, token_headers):
     response = client.post(
         "/assesment/assesments/",
         json=_assessment_payload(),
