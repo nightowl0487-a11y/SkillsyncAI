@@ -56,7 +56,7 @@ SkillSyncAI lets users manage academic profiles, skills, projects, and certifica
 ## Prerequisites
 
 - Python 3.12 or newer (pyproject.toml).
-- Node.js compatible with Vite 8 and npm.
+- Node.js 22 or newer (the CI pipeline uses Node 22 with Vite 8) and npm.
 - PostgreSQL.
 - Gemini API key for AI resume features; OpenRouter is optional.
 
