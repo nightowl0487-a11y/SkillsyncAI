@@ -47,3 +47,34 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+
+  dependency-remediation-preview:
+    name: Preview semver-safe frontend dependency updates
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install current lockfile
+        run: npm ci
+      - name: Apply semver-safe npm security fixes
+        run: npm audit fix || true
+      - name: Verify dependency update
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const report = require('./npm-audit.json'); console.log(JSON.stringify(report.metadata?.vulnerabilities || {}));"
+          npm run lint
+          npm run build
+      - name: Upload updated dependency manifests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skillsyncai-dependency-preview
+          path: |
+            frontend/frontend/package.json
+            frontend/frontend/package-lock.json
+          if-no-files-found: error
