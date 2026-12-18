@@ -228,3 +228,24 @@ def test_upload_resume_rejects_files_over_size_limit(client, token_headers, db):
     )
     assert response.status_code == 413
     assert response.json()["detail"] == "Resume file must be 10 MB or smaller"
+
+
+def test_update_resume_rejects_files_over_size_limit(client, token_headers, db):
+    student = create_student(db, sid=311)
+    db.add(Resume(
+        sid=student.sid,
+        public_id="resume-update-limit",
+        file_name="existing.pdf",
+        file_data=b"%PDF-1.4 existing",
+    ))
+    db.commit()
+
+    oversized_pdf = "%PDF-1.4" + ("x" * (10 * 1024 * 1024))
+    response = client.put(
+        "/resume/update-resume",
+        params={"student_id": student.sid},
+        json={"file_data": oversized_pdf},
+        headers=token_headers,
+    )
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Resume file must be 10 MB or smaller"
