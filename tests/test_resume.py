@@ -178,6 +178,7 @@ def test_gist_model_rejects_empty_input(client, token_headers, db):
     assert response.json()["detail"] == "The payload is empty"
 
 def test_student_cannot_update_another_students_resume(client, token_headers, db):
+    create_student(db, sid=308)
     owner = Student(
         name="Other Student",
         dept="CS",
@@ -206,7 +207,8 @@ def test_student_cannot_update_another_students_resume(client, token_headers, db
     assert response.status_code == 403
 
 
-def test_upload_resume_rejects_invalid_pdf_signature(client, token_headers):
+def test_upload_resume_rejects_invalid_pdf_signature(client, token_headers, db):
+    create_student(db, sid=309)
     response = client.post(
         "/resume/upload-resume",
         files={"file": ("fake.pdf", b"not a PDF", "application/pdf")},
