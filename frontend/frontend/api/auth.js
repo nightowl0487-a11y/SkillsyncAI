@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://skillsyncai-d5pk.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 export async function loginUser(email, password) {
   const response = await axios.post(`${API_URL}/auth/login`, { email, password });
