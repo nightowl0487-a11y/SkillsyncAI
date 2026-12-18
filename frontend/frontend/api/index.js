@@ -129,6 +129,11 @@ export async function deleteResume() {
   return response.data;
 }
 
+export async function getResumeSuggestions(message) {
+  const response = await api.post("/resume/gist-model", { msg: message });
+  return response.data;
+}
+
 // ─── AI Chat ─────────────────────────────────────────────────────────────
 export async function aiChat(message) {
   const response = await api.post("/ai/ai-chat", { msg: message });
