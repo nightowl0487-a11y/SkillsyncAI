@@ -216,3 +216,15 @@ def test_upload_resume_rejects_invalid_pdf_signature(client, token_headers, db):
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Uploaded file is not a valid PDF"
+
+
+def test_upload_resume_rejects_files_over_size_limit(client, token_headers, db):
+    create_student(db, sid=310)
+    oversized_pdf = b"%PDF-1.4\n" + (b"x" * (10 * 1024 * 1024))
+    response = client.post(
+        "/resume/upload-resume",
+        files={"file": ("large.pdf", oversized_pdf, "application/pdf")},
+        headers=token_headers,
+    )
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Resume file must be 10 MB or smaller"
