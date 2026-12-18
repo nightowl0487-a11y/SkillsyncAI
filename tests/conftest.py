@@ -15,6 +15,8 @@ original_create_engine = sqlalchemy.create_engine
 
 def custom_create_engine(*args, **kwargs):
     if args[0].startswith("sqlite:"):
+        kwargs.pop("pool_size", None)
+        kwargs.pop("max_overflow", None)
         kwargs["connect_args"] = {"check_same_thread": False}
         from sqlalchemy.pool import StaticPool
         kwargs["poolclass"] = StaticPool
