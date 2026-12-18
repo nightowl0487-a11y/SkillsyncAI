@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from jose import JWTError, jwt
-from fastapi import HTTPException, Header, Query
+from fastapi import HTTPException, Header
 from dotenv import load_dotenv
 import os
 import bcrypt
@@ -59,13 +59,14 @@ def verify_token(token: str):
 
 def get_current_user(
     authorization: str | None = Header(default=None, alias="Authorization"),
-    token: str | None = Query(default=None, alias="token"),
 ):
-    raw_token = token
-    if authorization:
-        if not authorization.lower().startswith("bearer "):
-            raise HTTPException(status_code=401, detail="Invalid authentication scheme")
-        raw_token = authorization.split(" ", 1)[1]
+    # JWTs must be sent in the Authorization header, never in query strings
+    # where they can leak into browser history, access logs, or referrers.
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    if not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authentication scheme")
+    raw_token = authorization.split(" ", 1)[1]
     if not raw_token:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return verify_token(raw_token)
