@@ -1,5 +1,5 @@
 from sqlalchemy.orm import declarative_base,Mapped
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, LargeBinary, text
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, LargeBinary, JSON, func
 from sqlalchemy.dialects.postgresql import JSONB 
 
 Base = declarative_base()
@@ -15,7 +15,7 @@ class Student(Base):
     year       = Column(Integer, nullable=False)
     cgpa       = Column(Float, nullable=False)
     domain     = Column(String(50), nullable=False)
-    created_at = Column(DateTime, nullable=False, server_default=text("now()"))
+    created_at = Column(DateTime, nullable=False, server_default=func.now())
 
 
 class User(Base):
@@ -25,7 +25,7 @@ class User(Base):
     name = Column(String(50),nullable=False)
     email = Column(String(50),nullable=False,unique=True)
     password = Column(String(1000), nullable=True,unique=True)
-    created_at = Column(DateTime, nullable=False, server_default=text("now()"))
+    created_at = Column(DateTime, nullable=False, server_default=func.now())
 
 
 class Resume(Base):
@@ -45,7 +45,7 @@ class Admin(Base):
     name       = Column(String(50), nullable=False)
     email      = Column(String(50), unique=True, nullable=False)
     password   = Column(String(100), nullable=False)
-    created_at = Column(DateTime, nullable=False, server_default=text("now()"))
+    created_at = Column(DateTime, nullable=False, server_default=func.now())
 
 
 class Project(Base):
@@ -92,6 +92,6 @@ class Question(Base):
     )
 
     question_text = Column(String(2000),nullable=False)
-    options = Column(JSONB,nullable=False)
+    options = Column(JSON().with_variant(JSONB, "postgresql"), nullable=False)
     correct_option_index = Column(Integer,nullable=False)
 

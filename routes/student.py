@@ -10,33 +10,39 @@ from auth.auth import get_current_user
 
 router = APIRouter()
 
-@router.get("/get-student-details",response_model=StudentResponse)
-def student_details(
-    student_id:int,
-    db:Session = Depends(get_db),
-    current_user: dict = Depends(get_db)):
 
-    student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
+def _get_owned_student(student_id: int, current_user: dict, db: Session):
+    student = db.query(StudentModel).filter(
+        StudentModel.sid == student_id,
+        StudentModel.email == current_user.get("sub"),
+    ).first()
     if not student:
-        raise HTTPException(status_code=404,detail="Student_not_found")
+        raise HTTPException(status_code=404, detail="Student not found")
     return student
 
 
+@router.get("/get-student-details", response_model=StudentResponse)
+def student_details(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    return _get_owned_student(student_id, current_user, db)
 
-@router.get("/students-me", response_model=StudentResponse,status_code=200)
+
+@router.get("/students-me", response_model=StudentResponse, status_code=200)
 def get_my_profile(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Get the profile of the currently logged-in student."""
-    email = current_user.get("sub")
-    student = db.query(StudentModel).filter(StudentModel.email == email).first()
+    student = db.query(StudentModel).filter(StudentModel.email == current_user.get("sub")).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student profile not found. Please add your profile first.")
     return student
 
 
 @router.post("/add-student-details", response_model=StudentResponse, status_code=201)
+@router.post("/add-student", response_model=StudentResponse, status_code=201, include_in_schema=False)
 def add_student(
     student: StudentCreate,
     db: Session = Depends(get_db),
@@ -50,17 +56,12 @@ def add_student(
     if existing:
         raise HTTPException(status_code=409, detail="A student with this email already exists")
 
+    data = student.model_dump(exclude={"sid", "email"})
     db_student = StudentModel(
-        sid=student.sid,
-        name=student.name,
-        dept=student.dept,
+        **data,
         email=email,
-        year=student.year,
-        cgpa=student.cgpa,
-        domain=student.domain,
         created_at=datetime.now(timezone.utc),
     )
-
     db.add(db_student)
     db.commit()
     db.refresh(db_student)
@@ -74,12 +75,8 @@ def update_student(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Partially update a student's profile."""
-    student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    update_data = payload.model_dump(exclude_unset=True)
+    student = _get_owned_student(student_id, current_user, db)
+    update_data = payload.model_dump(exclude_unset=True, exclude={"email"})
     for key, value in update_data.items():
         setattr(student, key, value)
 
@@ -94,11 +91,7 @@ def delete_student(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Delete a student profile."""
-    student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-
+    student = _get_owned_student(student_id, current_user, db)
     db.delete(student)
     db.commit()
     return {"message": "Student deleted successfully"}
@@ -109,5 +102,6 @@ def get_all_students(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """List all student profiles."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
     return db.query(StudentModel).all()

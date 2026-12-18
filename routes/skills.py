@@ -1,11 +1,9 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.database import get_db
 from auth.auth import get_current_user
-from models.basemodel import Skills as SkillModel, Student as StudentModel, User as UserModel
+from models.basemodel import Skills as SkillModel, Student as StudentModel
 from schemas.pydantic_models import SkillCreate, SkillResponse
 
 router = APIRouter()
@@ -25,26 +23,8 @@ def add_skill(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    email = current_user.get("sub")
-    student = db.query(StudentModel).filter(StudentModel.email == email).first()
-
-    if not student:
-        user = db.query(UserModel).filter(UserModel.email == email).first()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-            
-        student = StudentModel(
-            name=user.name,
-            dept="NA",
-            email=user.email,
-            year=1,
-            cgpa=0.0,
-            domain="General",
-            created_at=datetime.now(timezone.utc),
-        )
-        db.add(student)
-        db.commit()
-        db.refresh(student)
+    # Do not fabricate academic profile data to satisfy a skill write.
+    student = _get_student_by_user(current_user, db)
 
     existing = (
         db.query(SkillModel)
@@ -66,9 +46,9 @@ def get_my_skills(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """List all skills of the logged-in student."""
-    email = current_user.get("sub")
-    student = db.query(StudentModel).filter(StudentModel.email == email).first()
+    student = db.query(StudentModel).filter(
+        StudentModel.email == current_user.get("sub")
+    ).first()
     if not student:
         return []
     return db.query(SkillModel).filter(SkillModel.sid == student.sid).all()
@@ -80,13 +60,23 @@ def get_skills_by_student(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    
-    student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
+    if current_user.get("role") == "admin":
+        target_student = (
+            db.query(StudentModel)
+            .filter(StudentModel.sid == student_id)
+            .first()
+        )
+        if not target_student:
+            raise HTTPException(status_code=404, detail="Student not found")
+    else:
+        current_student = _get_student_by_user(current_user, db)
+        if current_student.sid != student_id:
+            # Hide whether a different student's identifier exists.
+            raise HTTPException(status_code=404, detail="Student not found")
+        target_student = current_student
 
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-    
-    return db.query(SkillModel).filter(SkillModel.sid == student_id).all()
+    return db.query(SkillModel).filter(SkillModel.sid == target_student.sid).all()
+
 
 @router.delete("/delete-skill/{skill_id}", status_code=200)
 def delete_skill(
@@ -94,9 +84,7 @@ def delete_skill(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Delete a skill. Only the owner can delete their skill."""
     student = _get_student_by_user(current_user, db)
-
     skill = db.query(SkillModel).filter(
         SkillModel.skill_id == skill_id,
         SkillModel.sid == student.sid,

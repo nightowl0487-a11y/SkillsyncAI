@@ -9,15 +9,13 @@ from schemas.pydantic_models import CertificationCreate, CertificationResponse
 router = APIRouter()
 
 
-
-
-def _get_student_by_user(current_user: dict, db: Session,reponse_model=StudentModel):
-    email = current_user.get("sub")
-    student = db.query(StudentModel).filter(StudentModel.email == email).first()
+def _get_student_by_user(current_user: dict, db: Session) -> StudentModel:
+    student = db.query(StudentModel).filter(
+        StudentModel.email == current_user.get("sub")
+    ).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student profile not found")
     return student
-
 
 
 @router.post("/add-cert", response_model=CertificationResponse, status_code=201)
@@ -26,14 +24,11 @@ def add_certification(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Add a new certification for the logged-in student."""
     student = _get_student_by_user(current_user, db)
-
-    existing = (
-        db.query(CertModel)
-        .filter(CertModel.sid == student.sid, CertModel.title == payload.title)
-        .first()
-    )
+    existing = db.query(CertModel).filter(
+        CertModel.sid == student.sid,
+        CertModel.title == payload.title,
+    ).first()
     if existing:
         raise HTTPException(status_code=409, detail="Certification already exists for this student")
 
@@ -42,14 +37,14 @@ def add_certification(
     db.commit()
     db.refresh(cert)
     return cert
-  
 
-@router.get("/my-certifications",response_model=list[CertificationResponse])
-def all_certifications(db:Session = Depends(get_db),current_user:dict = Depends(get_current_user)):
-    email = current_user.get("sub")
-    student = db.query(StudentModel).filter(StudentModel.sid == email.sid).first()
-    if not student:
-        return []
+
+@router.get("/my-certifications", response_model=list[CertificationResponse])
+def all_certifications(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    student = _get_student_by_user(current_user, db)
     return db.query(CertModel).filter(CertModel.sid == student.sid).all()
 
 
@@ -59,12 +54,22 @@ def get_certifications_by_student(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Get all certifications for a specific student by ID."""
-    student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-    return db.query(CertModel).filter(CertModel.sid == student_id).all()
+    if current_user.get("role") == "admin":
+        target_student = (
+            db.query(StudentModel)
+            .filter(StudentModel.sid == student_id)
+            .first()
+        )
+        if not target_student:
+            raise HTTPException(status_code=404, detail="Student not found")
+    else:
+        current_student = _get_student_by_user(current_user, db)
+        if current_student.sid != student_id:
+            # Hide whether a different student's identifier exists.
+            raise HTTPException(status_code=404, detail="Student not found")
+        target_student = current_student
 
+    return db.query(CertModel).filter(CertModel.sid == target_student.sid).all()
 
 
 @router.delete("/delete-certification/{cert_id}", status_code=200)
@@ -73,14 +78,11 @@ def delete_certification(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Delete a certification. Only the owner can delete."""
     student = _get_student_by_user(current_user, db)
-
     cert = db.query(CertModel).filter(
         CertModel.cert_id == cert_id,
         CertModel.sid == student.sid,
     ).first()
-
     if not cert:
         raise HTTPException(status_code=404, detail="Certification not found or not yours to delete")
 

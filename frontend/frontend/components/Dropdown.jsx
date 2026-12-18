@@ -11,7 +11,6 @@ export default function Dropdown({ endpoint, labelText, placeholder, onSelect, v
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     fetch(endpoint)
       .then((res) => {
         if (!res.ok) throw new Error('Could not fetch the data');

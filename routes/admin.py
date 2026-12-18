@@ -1,45 +1,59 @@
-from datetime import datetime, timezone
+import hmac
 
 from fastapi import APIRouter, Depends, HTTPException
-from models.basemodel import Admin as AdminModel
-from schemas.pydantic_models import AdminCreate,AdminLogin,AdminResponse
 from sqlalchemy.orm import Session
+
+from auth.auth import create_access_token, get_current_user, hash_password, verify_password
 from database.database import get_db
-from auth.auth import hash_password, verify_password, create_access_token
 from models.basemodel import Admin
+from schemas.pydantic_models import AdminCreate, AdminLogin
+
 router = APIRouter()
 
 
-@router.post("/register",response_model=AdminResponse,status_code=200)
-def register_admin(payload:AdminCreate,db :Session = Depends(get_db)):
-    if not payload:
-        raise HTTPException(status_code=404,detail="The payload is empty")
-    
+@router.post("/register", status_code=201)
+def register_admin(
+    payload: AdminCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    if payload.password != payload.correct_password:
+        raise HTTPException(status_code=400, detail="Passwords do not match")
+
     existing = db.query(Admin).filter(Admin.email == payload.email).first()
     if existing:
-        raise HTTPException(detail="The User is already present",status_code=404)
-    
+        raise HTTPException(status_code=409, detail="Admin email already registered")
+
     admin = Admin(
         name=payload.name,
-        email = payload.email,
-        password = payload.password,
-        correct_password = payload.correct_password
+        email=payload.email,
+        password=hash_password(payload.password),
     )
-
     db.add(admin)
     db.commit()
     db.refresh(admin)
-    db.close()
 
-    token = create_access_token(payload.password,admin.password)
-    return {"access_token":token,"token_type":"bearer"}
+    token = create_access_token({"sub": admin.email, "role": "admin"})
+    return {"access_token": token, "token_type": "bearer"}
 
-@router.post("/login",status_code=401)
+
+@router.post("/login")
 def login_admin(payload: AdminLogin, db: Session = Depends(get_db)):
-    if not payload:
-        raise HTTPException(detail="The Payload is Empty",status_code=400)
     admin = db.query(Admin).filter(Admin.email == payload.email).first()
     if not admin:
-        raise HTTPException(detail="There is no admin payload",status_code=400)
-    token = create_access_token(payload.password,admin.password)
-    return {"access_token":token,"token_type": "bearer"}
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if not verify_password(payload.password, admin.password):
+        # Before password hashing was introduced, administrator passwords
+        # were stored as plaintext. Migrate a matching legacy record on login.
+        if not isinstance(admin.password, str) or not hmac.compare_digest(payload.password, admin.password):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+
+        admin.password = hash_password(payload.password)
+        db.commit()
+
+    token = create_access_token({"sub": admin.email, "role": "admin"})
+    return {"access_token": token, "token_type": "bearer"}

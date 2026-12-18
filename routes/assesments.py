@@ -1,83 +1,153 @@
-from models.basemodel import Question,Assesment
-from fastapi import APIRouter,Depends,HTTPException
-from schemas.pydantic_models import Assesment_create,QuestionCreate,Assesment_Submisson
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from database.database import get_db
-import json
-from auth.auth import get_current_user
 
+from auth.auth import get_current_user
+from database.database import get_db
+from models.basemodel import Assesment, Question
+from schemas.pydantic_models import Assesment_create, Assesment_Submisson
 
 router = APIRouter()
 
-@router.post("/assesments/",response_model=Assesment_create,status_code=201)
-def assesment_create(data:Assesment_create,db:Session = Depends(get_db)):
-    assesment = Assesment(title=data.title,description=data.description)
 
-    if not assesment:
-        raise HTTPException(detail="the data could not be added",status_code=404)
-    
-    db.add(assesment)
-    db.flush
+@router.post("/assesments/", response_model=Assesment_create, status_code=201)
+def create_assessment(
+    data: Assesment_create,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Create an assessment. Only an authenticated administrator may create one."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
 
-    for q in data.question:
-        question = Question(
-            assesment_id = assesment.assesment_id,
-            question_text = q.question_text,
-            options = q.question_options,
-            correct_option_index = q.correct_option_index
+    if not data.question:
+        raise HTTPException(status_code=400, detail="An assessment must contain at least one question")
+    for index, item in enumerate(data.question):
+        if not item.question_options:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index + 1} must contain at least one option",
+            )
+        if not 0 <= item.correct_option_index < len(item.question_options):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index + 1} has an invalid correct option index",
+            )
+
+    assessment = Assesment(title=data.title, description=data.description)
+    db.add(assessment)
+    db.flush()
+
+    for item in data.question:
+        db.add(
+            Question(
+                assesment_id=assessment.assesment_id,
+                question_text=item.question_text,
+                options=item.question_options,
+                correct_option_index=item.correct_option_index,
+            )
         )
 
-        db.add(question)
-    
     db.commit()
-
     return data
 
 
-@router.get("/assesments/{assesment_id}")
-def get_assesment(assesment_id:int,db:Session = Depends(get_db)):
-    assesment = db.get(Assesment,assesment_id)
-
-    if not assesment:
-        raise HTTPException(detail="Assesment is not Found",status_code=404)
-    
-    questions = db.exec(Questions).where(Question.assesment_id == assesment_id).all()
-
-    safe_questions = [
+@router.get("/assesments/")
+def list_assessments(
+    db: Session = Depends(get_db),
+    _current_user: dict = Depends(get_current_user),
+):
+    """List available assessments without exposing answer keys or result claims."""
+    assessments = (
+        db.query(Assesment)
+        .order_by(Assesment.assesment_id.desc())
+        .all()
+    )
+    return [
         {
-            "id":q.id,
-            "question_text":q.question_text,
-            "options":json.loads(q.options)
+            "assesment_id": item.assesment_id,
+            "title": item.title,
+            "description": item.description,
         }
-        for q in questions
+        for item in assessments
     ]
 
+
+@router.get("/assesments/{assesment_id}")
+def get_assessment(
+    assesment_id: int,
+    db: Session = Depends(get_db),
+    _current_user: dict = Depends(get_current_user),
+):
+    """Get assessment questions and options, but never return correct answers."""
+    assessment = db.query(Assesment).filter(
+        Assesment.assesment_id == assesment_id
+    ).first()
+    if not assessment:
+        raise HTTPException(status_code=404, detail="Assessment not found")
+
+    questions = (
+        db.query(Question)
+        .filter(Question.assesment_id == assesment_id)
+        .order_by(Question.question_id)
+        .all()
+    )
     return {
-        "id":assesment.assesment_id,
-        "title":assesment.title,
-        "description":assesment.description,
-        "questions":safe_questions
+        "assesment_id": assessment.assesment_id,
+        "title": assessment.title,
+        "description": assessment.description,
+        "questions": [
+            {
+                "question_id": question.question_id,
+                "question_text": question.question_text,
+                "options": question.options,
+            }
+            for question in questions
+        ],
     }
 
-router.post("/assesments/submit",status_code=200)
-def submit_assesment(Submission:Assesment_Submisson,db:Session=Depends(get_db)):
-    questions = db.exec(
-        select(Question).where(Question.assesment_id == submission.assesment_id)
-    ).all()
 
+@router.post("/assesments/submit", status_code=200)
+def submit_assessment(
+    submission: Assesment_Submisson,
+    db: Session = Depends(get_db),
+    _current_user: dict = Depends(get_current_user),
+):
+    """Grade a submitted answer list against one assessment."""
+    assessment = db.query(Assesment).filter(
+        Assesment.assesment_id == submission.assesment_id
+    ).first()
+    if not assessment:
+        raise HTTPException(status_code=404, detail="Assessment not found")
 
-    if not question:
-        raise HTTPException(status_code=404,detail="Assesment not found")
+    questions = (
+        db.query(Question)
+        .filter(Question.assesment_id == submission.assesment_id)
+        .order_by(Question.question_id)
+        .all()
+    )
+    if not questions:
+        raise HTTPException(status_code=400, detail="Assessment has no questions")
+    if len(submission.select_answers) != len(questions):
+        raise HTTPException(
+            status_code=400,
+            detail="Answer count must match the number of assessment questions",
+        )
 
-    score = 0
+    for index, (selected, question) in enumerate(zip(submission.select_answers, questions)):
+        if not 0 <= selected < len(question.options):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Answer {index + 1} is not a valid option for its question",
+            )
+
+    score = sum(
+        selected == question.correct_option_index
+        for selected, question in zip(submission.select_answers, questions)
+    )
     total = len(questions)
-    for i,q in enumerate(questions):
-        if i < len(submission.select_answers) and submission.select_answers[i] == q.correct_option_index:
-            score+=1
-    
-
     return {
-        "score" : score,
-        "total" : total,
-        "percentage": (score/total)*100 if total > 0 else 0
+        "assesment_id": assessment.assesment_id,
+        "score": score,
+        "total": total,
+        "percentage": round((score / total) * 100, 2),
     }

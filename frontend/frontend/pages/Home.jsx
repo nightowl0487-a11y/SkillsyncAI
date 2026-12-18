@@ -214,7 +214,7 @@ function Home() {
 
                         {/* Rating */}
                         <Rating
-                          name={`rating-${cert_id}`}
+                          name={`rating-${cert.cert_id}`}
                           value={ratings[cert.cert_id] || 0}
                           precision={0.5}
                           sx={{
@@ -278,7 +278,7 @@ function Home() {
                           onChange={(event, newValue) => {
                             setRatings((prev) => ({
                               ...prev,
-                              [proj.proj_id]: newValue,
+                              [proj.p_id]: newValue,
                             }));
                           }}
                         />

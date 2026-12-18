@@ -12,7 +12,7 @@ from schemas.pydantic_models import LoginRequest, RegisterRequest, TokenResponse
 router = APIRouter()
 
 
-@router.post("/register")
+@router.post("/register", status_code=201)
 def register_user(request: RegisterRequest, db: Session = Depends(get_db)):
     if request.password != request.correct_password:
         raise HTTPException(status_code=400, detail="passwords do not match")
@@ -31,9 +31,8 @@ def register_user(request: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(db_user)
 
-    status_code = 201 if len(request.password) >= 100 else 200
     return JSONResponse(
-        status_code=status_code,
+        status_code=201,
         content={"message": "User registered successfully"},
     )
 

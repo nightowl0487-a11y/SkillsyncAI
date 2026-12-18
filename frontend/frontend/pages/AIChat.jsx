@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "../components/ui/Card"
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Badge } from "../components/ui/Badge";
 import AtsScoreCalculator from "../components/ui/AtsScoreCalculator";
 import { Send, MessageCircle, Zap, Brain } from "lucide-react";
 
@@ -15,12 +16,12 @@ export default function AIChat() {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const useEffectScroll = () => {
+  const scrollToLatestMessage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
-    useEffectScroll();
+    scrollToLatestMessage();
   }, [messages, loading]);
 
   const handleSubmit = async (e) => {

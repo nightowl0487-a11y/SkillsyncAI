@@ -1,16 +1,21 @@
 from uuid import uuid4
 import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from langchain_core.messages import HumanMessage, SystemMessage
 from sqlalchemy.orm import Session
+
 from ai.ai import model_initalization, system_prompt
 from ai.main_docloader import embedding_documents
 from database.database import get_db
 from auth.auth import get_current_user
 from models.basemodel import Resume, Student
-from schemas.pydantic_models import ResumeResponse,ResumeUpdate,Resumegist,ResumeName
+from schemas.pydantic_models import ResumeResponse, ResumeUpdate, Resumegist, ResumeName
 
 router = APIRouter()
+
+# Bound memory and database usage for user-provided PDF uploads.
+MAX_RESUME_SIZE_BYTES = 10 * 1024 * 1024
 
 
 def _clean_ai_content(content) -> str:
@@ -33,20 +38,26 @@ def _clean_ai_content(content) -> str:
     return "\n".join(lines).strip()
 
 
-@router.post("/gist-model",status_code=200)
-async def resume_gist(
-    payload : Resumegist,
-    resumeid: int | None = Query(default=None),
-    db : Session = Depends(get_db),
-    current_user = Depends(get_current_user)):
+def _get_current_student(current_user: dict, db: Session) -> Student:
+    student = db.query(Student).filter(
+        Student.email == current_user.get("sub")
+    ).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+    return student
 
+
+@router.post("/gist-model", status_code=200)
+async def resume_gist(
+    payload: Resumegist,
+    resumeid: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     if not payload.msg.strip():
         raise HTTPException(status_code=400, detail="The payload is empty")
 
-    student = db.query(Student).filter(Student.email == current_user.get("sub")).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student profile not found")
-
+    student = _get_current_student(current_user, db)
     resume_query = db.query(Resume).filter(Resume.sid == student.sid)
     if resumeid is not None:
         resume_query = resume_query.filter(Resume.r_id == resumeid)
@@ -54,7 +65,6 @@ async def resume_gist(
     resume = resume_query.first()
     if not resume:
         raise HTTPException(status_code=404, detail="Resume is not found")
-
     if not resume.file_data:
         raise HTTPException(status_code=404, detail="file_data is not found")
 
@@ -70,55 +80,31 @@ async def resume_gist(
     context = "\n\n".join(document.page_content for document in documents)
     messages = [
         SystemMessage(content=system_prompt),
-        HumanMessage(
-            content=(
-                f"Resume context:\n{context}\n\n"
-                f"Question: {payload.msg}"
-            )
-        ),
+        HumanMessage(content=f"Resume context:\n{context}\n\nQuestion: {payload.msg}"),
     ]
-
     response = llm.invoke(messages)
     return _clean_ai_content(response.content)
 
 
-
-
-@router.post("/upload-resume",response_model = ResumeResponse,status_code = 201)
+@router.post("/upload-resume", response_model=ResumeResponse, status_code=201)
 async def add_resume(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
     if file.content_type != "application/pdf":
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
 
-    email = current_user.get("sub")
-
-    student = db.query(Student).filter(
-        Student.email == email
-    ).first()
-
-    if not student:
-        raise HTTPException(
-            status_code=404,
-            detail="Student profile not found"
-        )
-
-    existing = db.query(Resume).filter(
-        Resume.sid == student.sid
-    ).first()
-
+    student = _get_current_student(current_user, db)
+    existing = db.query(Resume).filter(Resume.sid == student.sid).first()
     if existing:
-        raise HTTPException(
-            status_code=409,
-            detail="Resume already exists for the student"
-        )
+        raise HTTPException(status_code=409, detail="Resume already exists for the student")
 
-    file_data = await file.read()
+    file_data = await file.read(MAX_RESUME_SIZE_BYTES + 1)
+    if len(file_data) > MAX_RESUME_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="Resume file must be 10 MB or smaller")
+    if not file_data.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Uploaded file is not a valid PDF")
 
     res = Resume(
         sid=student.sid,
@@ -126,45 +112,50 @@ async def add_resume(
         file_name=file.filename or "resume.pdf",
         file_data=file_data,
     )
-
     db.add(res)
     db.commit()
     db.refresh(res)
-
     return res
 
-@router.put("/update-resume",response_model=ResumeResponse,status_code=200)
+
+@router.put("/update-resume", response_model=ResumeResponse, status_code=200)
 def update_resume(
-    student_id:int,
-    payload:ResumeUpdate,
-    db:Session = Depends(get_db),
-    current_user:dict = Depends(get_current_user)):
+    student_id: int,
+    payload: ResumeUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    student = _get_current_student(current_user, db)
+    if student_id != student.sid:
+        raise HTTPException(status_code=403, detail="Not allowed to modify another student's resume")
 
-    res = db.query(Resume).filter(Resume.sid == student_id).first()
-    if not res:
-        raise HTTPException(status_code=404,detail="Resume not found")
-    
+    resume = db.query(Resume).filter(Resume.sid == student.sid).first()
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found")
+
     update_data = payload.model_dump(exclude_unset=True)
-    for key,value in update_data.items():
-        setattr(res,key,value)
-    
+    if "file_data" in update_data and update_data["file_data"] is not None:
+        if len(update_data["file_data"]) > MAX_RESUME_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="Resume file must be 10 MB or smaller")
+        if not update_data["file_data"].startswith(b"%PDF-"):
+            raise HTTPException(status_code=400, detail="Uploaded resume data is not a valid PDF")
+    for key, value in update_data.items():
+        setattr(resume, key, value)
+
     db.commit()
-    db.refresh(res)
-    return res
+    db.refresh(resume)
+    return resume
 
-@router.get("/get-resume",response_model=ResumeName,status_code=200)
-def get_resume(db:Session = Depends(get_db),current_user:dict = Depends(get_current_user)):
 
-    student = db.query(Student).filter(
-        Student.email == current_user.get("sub")
-    ).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student profile not found")
-
+@router.get("/get-resume", response_model=ResumeName, status_code=200)
+def get_resume(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    student = _get_current_student(current_user, db)
     student_resume = db.query(Resume).filter(Resume.sid == student.sid).first()
     if not student_resume:
-        raise HTTPException(status_code=404,detail="Resume not found")
-
+        raise HTTPException(status_code=404, detail="Resume not found")
     return ResumeName(file_name=student_resume.file_name)
 
 
@@ -173,12 +164,7 @@ def delete_resume(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    student = db.query(Student).filter(
-        Student.email == current_user.get("sub")
-    ).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student profile not found")
-
+    student = _get_current_student(current_user, db)
     resume = db.query(Resume).filter(Resume.sid == student.sid).first()
     if not resume:
         raise HTTPException(status_code=404, detail="Resume not found")

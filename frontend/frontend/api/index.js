@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://skillsyncai-d5pk.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const api = axios.create({
   baseURL: API_URL,
@@ -137,7 +137,7 @@ export async function aiChat(message) {
 
 // ─── Assessments ─────────────────────────────────────────────────────────
 export async function getAssessments() {
-  const response = await api.get("/assesments/assesments/");
+  const response = await api.get("/assesment/assesments/");
   return response.data;
 }
 

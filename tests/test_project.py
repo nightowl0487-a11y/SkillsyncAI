@@ -1,50 +1,68 @@
-from unittest.mock import patch
-from fastapi.testclient import TestClient
-
-def test_upload_resume_success(client, token_headers):
-    # Add a student profile with the same email as the logged-in user (from token_headers fixture)
+def create_project_student(client, token_headers):
     student_data = {
-        "sid": 201,
         "name": "Test User",
         "dept": "CS",
         "email": "testuser@example.com",
         "year": 3,
         "cgpa": 9.0,
-        "domain": "AI"
+        "domain": "AI",
     }
-    client.post("/students/add-student", json=student_data, headers=token_headers)
-    
-    mock_upload_response = {
-        "public_id": "resumes/test_public_id",
-        "original_filename": "test_resume",
-        "secure_url": "https://cloudinary.com/resumes/test_public_id.pdf"
-    }
-    
-    with patch("cloudinary.uploader.upload", return_value=mock_upload_response) as mock_upload:
-        file_content = b"Mock PDF Content"
-        files = {"file": ("test_resume.pdf", file_content, "application/pdf")}
-        
-        response = client.post("/projects/upload-resume", files=files, headers=token_headers)
-        
-        assert response.status_code == 200
-        assert response.json()["message"] == "Resume uploaded successfully"
-        assert response.json()["file_name"] == "test_resume"
-        assert response.json()["file_url"] == "https://cloudinary.com/resumes/test_public_id.pdf"
-        
-        mock_upload.assert_called_once()
+    response = client.post(
+        "/students/add-student",
+        json=student_data,
+        headers=token_headers,
+    )
+    assert response.status_code in (200, 201)
+    return response.json()
 
-def test_upload_resume_no_student_profile(client, token_headers):
-    mock_upload_response = {
-        "public_id": "resumes/test_public_id",
-        "original_filename": "test_resume",
-        "secure_url": "https://cloudinary.com/resumes/test_public_id.pdf"
-    }
-    
-    with patch("cloudinary.uploader.upload", return_value=mock_upload_response):
-        file_content = b"Mock PDF Content"
-        files = {"file": ("test_resume.pdf", file_content, "application/pdf")}
-        
-        response = client.post("/projects/upload-resume", files=files, headers=token_headers)
-        
-        assert response.status_code == 404
-        assert response.json()["detail"] == "Student profile not found"
+
+def test_create_and_list_my_projects(client, token_headers):
+    student = create_project_student(client, token_headers)
+
+    created = client.post(
+        "/projects/add-project",
+        json={"title": "Portfolio API", "description": "A FastAPI project"},
+        headers=token_headers,
+    )
+    assert created.status_code == 201
+    project = created.json()
+    assert project["title"] == "Portfolio API"
+    assert project["description"] == "A FastAPI project"
+    assert project["sid"] == student["sid"]
+
+    listed = client.get("/projects/my-projects", headers=token_headers)
+    assert listed.status_code == 200
+    assert any(item["pid"] == project["pid"] for item in listed.json())
+
+
+def test_add_project_requires_student_profile(client, token_headers):
+    response = client.post(
+        "/projects/add-project",
+        json={"title": "Orphan project", "description": "Should not be created"},
+        headers=token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Student is not found"
+
+
+def test_delete_my_project(client, token_headers):
+    create_project_student(client, token_headers)
+
+    created = client.post(
+        "/projects/add-project",
+        json={"title": "Delete me", "description": "Temporary project"},
+        headers=token_headers,
+    )
+    assert created.status_code == 201
+    project_id = created.json()["pid"]
+
+    deleted = client.delete(
+        f"/projects/delete-project/{project_id}",
+        headers=token_headers,
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"message": "Project deleted successfully"}
+
+    listed = client.get("/projects/my-projects", headers=token_headers)
+    assert listed.status_code == 200
+    assert all(item["pid"] != project_id for item in listed.json())

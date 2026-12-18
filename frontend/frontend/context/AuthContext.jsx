@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("skill-sync-token")));
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
@@ -34,8 +34,6 @@ export function AuthProvider({ children }) {
           if (!mounted) return;
           setLoading(false);
         });
-    } else {
-      setLoading(false);
     }
     return () => { mounted = false; };
   }, []);
@@ -82,7 +80,9 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await logoutUser();
-    } catch {}
+    } catch {
+      // Clear local session even if the best-effort server logout fails.
+    }
     localStorage.removeItem("skill-sync-token");
     setUser(null);
     setError(null);

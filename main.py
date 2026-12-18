@@ -31,11 +31,25 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-cors_origins = [
-    "http://localhost:5173",
-    "http://localhost:5175",
-    "https://skillsyncai-1-dx50.onrender.com"
-]
+def _configured_cors_origins() -> list[str]:
+    """Read explicit deployment origins while retaining known local/demo origins."""
+    defaults = {
+        "http://localhost:5173",
+        "http://localhost:5175",
+        "https://skillsyncai-1-dx50.onrender.com",
+    }
+    configured = {
+        origin.strip().rstrip("/")
+        for origin in os.getenv("CORS_ORIGINS", "").split(",")
+        if origin.strip()
+    }
+    # Wildcard origins are deliberately ignored because credentialed requests
+    # are enabled and must be restricted to explicit trusted origins.
+    configured.discard("*")
+    return sorted(defaults | configured)
+
+
+cors_origins = _configured_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,

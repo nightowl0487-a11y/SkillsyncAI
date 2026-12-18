@@ -1,4 +1,6 @@
 from database.database import engine
 
-with engine.connect() as connection:
-    print("Database is successfully connected")
+
+def test_database_connection():
+    with engine.connect() as connection:
+        assert connection is not None
