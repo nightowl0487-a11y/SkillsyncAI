@@ -14,6 +14,9 @@ from schemas.pydantic_models import ResumeResponse, ResumeUpdate, Resumegist, Re
 
 router = APIRouter()
 
+# Bound memory and database usage for user-provided PDF uploads.
+MAX_RESUME_SIZE_BYTES = 10 * 1024 * 1024
+
 
 def _clean_ai_content(content) -> str:
     if isinstance(content, str):
@@ -97,7 +100,9 @@ async def add_resume(
     if existing:
         raise HTTPException(status_code=409, detail="Resume already exists for the student")
 
-    file_data = await file.read()
+    file_data = await file.read(MAX_RESUME_SIZE_BYTES + 1)
+    if len(file_data) > MAX_RESUME_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="Resume file must be 10 MB or smaller")
     if not file_data.startswith(b"%PDF-"):
         raise HTTPException(status_code=400, detail="Uploaded file is not a valid PDF")
 
