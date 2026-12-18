@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeToggle } from "../../context/ThemeContext";
+import { Button } from "../ui/Button";
 import { Zap, LayoutDashboard, User, Briefcase, FileText, GraduationCap, BarChart3, Settings, HelpCircle, Menu, X, LogOut, Brain, Clock } from "lucide-react";
 
 const workspaceNav = [
