@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional,List
 from datetime import datetime
 
@@ -122,7 +122,8 @@ class ResumeCreate(BaseModel):
     file_data: bytes
 
 class Resumegist(BaseModel):
-    msg:str
+    # Bound user-controlled prompt size before it reaches embedding/model APIs.
+    msg: str = Field(min_length=1, max_length=4000)
 
 class ResumeUpdate(BaseModel):
    file_name:Optional[str] = None
@@ -145,7 +146,7 @@ class Assesment_create(BaseModel):
 
 class Assesment_Submisson(BaseModel):
     assesment_id:int
-    select_answers:List[int]    
+    select_answers:List[int]
 
 # ─── Admin ───────────────────────────────────────────────────────────────────
 
