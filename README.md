@@ -122,7 +122,7 @@ Vite normally serves the client at http://localhost:5173. Before starting it, co
 
 The live OpenAPI schema at /docs is the source of truth for methods, parameters, and request/response models.
 
-Assessment routes are mounted under `/assesment`: authenticated users can list and read published assessments and submit answers; only administrators can publish assessments. Grading returns a score but does not currently persist a per-user attempt or result.
+Assessment routes are mounted under `/assesment`: only administrators can create assessments, and newly created assessments are immediately available to authenticated users (there is no separate draft/publish state). Authenticated users can list assessments, read questions without receiving the answer key, and submit answers. Grading returns a score but does not currently persist a per-user attempt or result.
 
 
 ## Tests and quality checks
