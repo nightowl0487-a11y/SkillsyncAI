@@ -73,7 +73,10 @@ def test_verify_user_token(client):
     })
     token = login.json()["access_token"]
 
-    response = client.post(f"/auth/verify-token?token={token}")
+    response = client.post(
+        "/auth/verify-token",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert response.status_code == 200
     assert response.json() == {"message": "Token is valid"}
 
@@ -97,7 +100,10 @@ def test_current_user_authenticated(client):
     })
     token = login.json()["access_token"]
 
-    response = client.get(f"/auth/current-user?token={token}")
+    response = client.get(
+        "/auth/current-user",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert response.status_code == 200
     assert response.json()["message"] == "Current user details"
     assert response.json()["user"]["sub"] == "eve@example.com"
@@ -120,3 +126,22 @@ def test_register_and_login_with_long_password(client):
     })
     assert login.status_code == 200
     assert "access_token" in login.json()
+
+def test_authentication_rejects_tokens_in_query_strings(client):
+    client.post("/auth/register", json={
+        "name": "Query Token User",
+        "email": "query-token@example.com",
+        "password": "query-token-password",
+        "correct_password": "query-token-password",
+    })
+    login = client.post("/auth/login", json={
+        "email": "query-token@example.com",
+        "password": "query-token-password",
+    })
+    token = login.json()["access_token"]
+
+    verify = client.post(f"/auth/verify-token?token={token}")
+    current_user = client.get(f"/auth/current-user?token={token}")
+
+    assert verify.status_code == 401
+    assert current_user.status_code == 401
