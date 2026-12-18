@@ -126,7 +126,7 @@ The live OpenAPI schema at /docs is the source of truth for methods, parameters,
 
 Backend tests are in tests/. Test fixtures configure an in-memory SQLite database, while normal application execution expects DATABASE_URL to be configured.
 
-    pip install pytest
+    pip install -r requirements-dev.txt
     python -m pytest
 
 Frontend production build:
