@@ -60,14 +60,20 @@ def get_skills_by_student(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    target_student = db.query(StudentModel).filter(StudentModel.sid == student_id).first()
-    if not target_student:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    if current_user.get("role") != "admin":
+    if current_user.get("role") == "admin":
+        target_student = (
+            db.query(StudentModel)
+            .filter(StudentModel.sid == student_id)
+            .first()
+        )
+        if not target_student:
+            raise HTTPException(status_code=404, detail="Student not found")
+    else:
         current_student = _get_student_by_user(current_user, db)
-        if current_student.sid != target_student.sid:
-            raise HTTPException(status_code=403, detail="Not allowed to view this student's skills")
+        if current_student.sid != student_id:
+            # Hide whether a different student's identifier exists.
+            raise HTTPException(status_code=404, detail="Student not found")
+        target_student = current_student
 
     return db.query(SkillModel).filter(SkillModel.sid == target_student.sid).all()
 
