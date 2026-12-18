@@ -124,7 +124,6 @@ The live OpenAPI schema at /docs is the source of truth for methods, parameters,
 
 Assessment routes are mounted under `/assesment`: only administrators can create assessments, and newly created assessments are immediately available to authenticated users (there is no separate draft/publish state). Authenticated users can list assessments, read questions without receiving the answer key, and submit answers. Grading returns a score but does not currently persist a per-user attempt or result.
 
-
 ## Tests and quality checks
 
 Backend tests are in `tests/`. Test fixtures configure an in-memory SQLite database, while normal application execution expects `DATABASE_URL` to be configured.
@@ -139,7 +138,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#42, head `9990f6e`) passed **47 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). After removing the unused `@tailwindcss/typography` plugin and its vulnerable parser dependency, the prior dependency audit reported **0 known vulnerabilities**. The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
+A GitHub Actions CI workflow is introduced by the security implementation PR #2 and checks backend tests plus frontend lint/build. The latest PR #2 CI run (#42, head `9990f6e`) passed **47 backend tests** (1 `langchain-community` deprecation warning), and frontend lint plus the Vite production build passed. The dependency audit in the previous completed run (#38) reported **0 known npm vulnerabilities**; ESLint continues to report **85 non-blocking warnings**, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The separate project-update PR #5 passed its backend pytest and frontend lint/build checks. This README-only PR #3 does not have an associated workflow run for its current head; its checks must be verified after the implementation workflow is available on the base branch.
 
 ## Deployment
 
