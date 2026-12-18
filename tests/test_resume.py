@@ -259,3 +259,30 @@ def test_gist_model_rejects_prompt_over_limit_before_ai_call(client, token_heade
     )
 
     assert response.status_code == 422
+
+
+def test_gist_model_returns_bad_request_for_malformed_pdf(client, token_headers, db):
+    student = create_student(db, sid=313)
+    resume = Resume(
+        sid=student.sid,
+        public_id="resume-malformed",
+        file_name="malformed.pdf",
+        file_data=b"%PDF-1.4 this is not a structurally valid PDF",
+    )
+    db.add(resume)
+    db.commit()
+
+    with patch(
+        "routes.resume.embedding_documents",
+        side_effect=ValueError("The uploaded PDF could not be parsed"),
+    ) as parse_pdf:
+        response = client.post(
+            "/resume/gist-model",
+            params={"resumeid": resume.r_id},
+            json={"msg": "Summarize this resume"},
+            headers=token_headers,
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "The uploaded PDF could not be parsed"
+    parse_pdf.assert_called_once_with(resume.file_data)
