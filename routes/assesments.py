@@ -15,7 +15,7 @@ def create_assessment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Create an assessment. Only an authenticated administrator may publish one."""
+    """Create an assessment. Only an authenticated administrator may create one."""
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
 
