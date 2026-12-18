@@ -58,9 +58,12 @@ def test_admin_login_migrates_legacy_plaintext_password(client, db):
     assert response.status_code == 200
     assert response.json()["token_type"] == "bearer"
 
-    db.refresh(admin)
-    assert admin.password != "legacy-plaintext-password"
-    assert admin.password.startswith("$pbkdf2-sha256$")
+    migrated_admin = db.query(Admin).filter(
+        Admin.email == "legacy-admin@example.com"
+    ).first()
+    assert migrated_admin is not None
+    assert migrated_admin.password != "legacy-plaintext-password"
+    assert migrated_admin.password.startswith("$pbkdf2-sha256$")
 
 
 def test_admin_login_rejects_invalid_password(client, db):
