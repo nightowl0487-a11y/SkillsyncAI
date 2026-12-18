@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from models.basemodel import Project as ProjectModel, Student as StudentModel
 
 
@@ -107,6 +109,7 @@ def test_project_endpoints_cannot_access_another_students_data(
         year=2,
         cgpa=8.0,
         domain="Data",
+        created_at=datetime.now(timezone.utc),
     )
     db.add(other_student)
     db.commit()
