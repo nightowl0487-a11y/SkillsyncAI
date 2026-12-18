@@ -139,7 +139,7 @@ Frontend checks:
     npm run lint
     npm run build
 
-A GitHub Actions CI workflow is configured for backend tests and frontend lint/build checks. The security implementation PR #2 has a successful run for its current head commit: backend pytest, frontend lint, and frontend build all passed. The README-only PR #3 does not yet have a run associated with its latest head commit. The current frontend lint configuration may report legacy unused-import/local warnings; undefined identifiers and invalid hook usage remain blocking errors.
+A GitHub Actions CI workflow is configured for backend tests and frontend lint/build checks. The security implementation PR #2 passed backend pytest (**47 passed, 1 deprecation warning**) and frontend lint/build. The frontend lint step passed with legacy warnings, and the production bundle includes a large JavaScript chunk (~866 kB uncompressed). The dependency audit reported **2 moderate vulnerabilities** involving `@tailwindcss/typography` and `postcss-selector-parser`; these remain follow-up items and are not represented as fixed. The README-only PR #3 does not yet have a run associated with its latest head commit.
 
 ## Deployment
 
