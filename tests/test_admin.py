@@ -1,3 +1,5 @@
+import pytest
+
 from auth.auth import hash_password
 from models.basemodel import Admin
 from sqlalchemy import func
