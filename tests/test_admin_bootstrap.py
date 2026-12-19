@@ -50,7 +50,7 @@ def test_concurrent_initial_admin_bootstrap_creates_only_one_admin(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    from sqlalchemy import create_engine
+    from conftest import original_create_engine as create_engine
     from sqlalchemy.orm import sessionmaker
 
     from models.basemodel import Base
