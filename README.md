@@ -144,6 +144,19 @@ A GitHub Actions CI workflow is introduced by the security implementation PR #2 
 
 render.yaml defines a Render API service, static frontend, and PostgreSQL database. Configure the required environment variables and AI credentials before deployment. The security-fix branch reads comma-separated explicit frontend origins from CORS_ORIGINS while retaining the known local and existing demo origins; ensure the deployed static-site origin is included in that setting.
 
+### Database migrations
+
+The API currently calls SQLAlchemy `Base.metadata.create_all()` during application startup. This creates missing tables but does not apply schema changes to tables that already exist. Alembic migrations are therefore an explicit, one-off deployment operation; they are intentionally not run automatically by every web-service instance.
+
+For a Render database, open the API service Shell (or run the equivalent command in a controlled environment with the same `DATABASE_URL`) and execute from the repository root:
+
+```bash
+python -c "from database.database import engine; from models.basemodel import Base; Base.metadata.create_all(bind=engine)"
+alembic upgrade head
+```
+
+Run this once per database after deploying a release that introduces migrations, and before relying on the new schema behavior. The first command preserves the application's existing table-bootstrap behavior for a fresh database; the second applies outstanding revisions. Back up production data first. If a migration reports conflicting administrator email identities, stop and resolve those duplicates deliberately before retrying; the migration does not delete or select accounts automatically. Do not put database credentials in command arguments, logs, or source control.
+
 ## Security and operational notes
 
 - Keep database credentials, JWT signing keys, and AI keys out of source control.
