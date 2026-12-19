@@ -45,3 +45,53 @@ def test_initial_admin_bootstrap_refuses_if_an_admin_exists(db):
 def test_initial_admin_bootstrap_rejects_invalid_input(db, name, email, password):
     with pytest.raises(ValueError):
         create_initial_admin(db, name=name, email=email, password=password)
+
+def test_concurrent_initial_admin_bootstrap_creates_only_one_admin(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from models.basemodel import Base
+
+    database_path = tmp_path / "bootstrap-race.sqlite"
+    race_engine = create_engine(
+        f"sqlite:///{database_path}",
+        connect_args={"check_same_thread": False, "timeout": 10},
+    )
+    Base.metadata.create_all(bind=race_engine)
+    RaceSession = sessionmaker(bind=race_engine, autoflush=False, autocommit=False)
+    start_together = Barrier(2)
+
+    def attempt(name, email):
+        with RaceSession() as session:
+            start_together.wait(timeout=5)
+            try:
+                create_initial_admin(
+                    session,
+                    name=name,
+                    email=email,
+                    password="a-strong-admin-password",
+                )
+                return "created"
+            except ValueError as exc:
+                if "An administrator already exists" not in str(exc):
+                    raise
+                return "already-exists"
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(
+                lambda item: attempt(*item),
+                [
+                    ("Admin One", "one@example.com"),
+                    ("Admin Two", "two@example.com"),
+                ],
+            ))
+
+        assert sorted(results) == ["already-exists", "created"]
+        with RaceSession() as session:
+            assert session.query(Admin).count() == 1
+    finally:
+        race_engine.dispose()
