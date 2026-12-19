@@ -34,11 +34,13 @@ def upgrade() -> None:
         )
 
     bind.execute(sa.text("UPDATE admin SET email = lower(trim(email))"))
-    op.create_index(
-        "uq_admin_email_lower",
-        "admin",
-        [sa.text("lower(email)")],
-        unique=True,
+    # IF NOT EXISTS also supports deployments where create_all has already
+    # installed the model-declared index before Alembic is introduced.
+    bind.execute(
+        sa.text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_email_lower "
+            "ON admin (lower(email))"
+        )
     )
 
 
