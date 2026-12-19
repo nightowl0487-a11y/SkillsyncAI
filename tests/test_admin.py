@@ -1,5 +1,6 @@
 from auth.auth import hash_password
 from models.basemodel import Admin
+from sqlalchemy import func
 
 
 def _create_admin_and_login(client, db):
