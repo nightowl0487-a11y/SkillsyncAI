@@ -1,6 +1,7 @@
 from auth.auth import hash_password
 from models.basemodel import Admin
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 
 def _create_admin_and_login(client, db):
@@ -129,3 +130,25 @@ def test_admin_registration_rejects_short_password(client, db):
     })
     assert response.status_code == 422
     assert db.query(Admin).filter(Admin.email == "weak-admin@example.com").first() is None
+
+def test_admin_email_unique_index_is_case_insensitive(db):
+    db.add(Admin(
+        name="First Admin",
+        email="Case.Unique@Example.COM",
+        password=hash_password("first-admin-password"),
+    ))
+    db.commit()
+
+    db.add(Admin(
+        name="Second Admin",
+        email="case.unique@example.com",
+        password=hash_password("second-admin-password"),
+    ))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
+
+    assert db.query(Admin).filter(
+        func.lower(Admin.email) == "case.unique@example.com"
+    ).count() == 1
+
