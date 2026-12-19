@@ -1,6 +1,7 @@
 import hmac
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from auth.auth import create_access_token, get_current_user, hash_password, verify_password
@@ -23,7 +24,9 @@ def register_admin(
     if payload.password != payload.correct_password:
         raise HTTPException(status_code=400, detail="Passwords do not match")
 
-    existing = db.query(Admin).filter(Admin.email == payload.email).first()
+    # Case-insensitive lookup also protects accounts created before
+    # request-level email normalization was introduced.
+    existing = db.query(Admin).filter(func.lower(Admin.email) == payload.email).first()
     if existing:
         raise HTTPException(status_code=409, detail="Admin email already registered")
 
@@ -42,7 +45,8 @@ def register_admin(
 
 @router.post("/login")
 def login_admin(payload: AdminLogin, db: Session = Depends(get_db)):
-    admin = db.query(Admin).filter(Admin.email == payload.email).first()
+    # Match legacy rows whose stored email was not normalized.
+    admin = db.query(Admin).filter(func.lower(Admin.email) == payload.email).first()
     if not admin:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 

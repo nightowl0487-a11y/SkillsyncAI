@@ -1,5 +1,6 @@
 from auth.auth import hash_password
 from models.basemodel import Admin
+from sqlalchemy import func
 
 
 def _create_admin_and_login(client, db):
@@ -10,7 +11,7 @@ def _create_admin_and_login(client, db):
     ))
     db.commit()
     response = client.post("/admin/login", json={
-        "email": "root-admin@example.com",
+        "email": "  ROOT-ADMIN@EXAMPLE.COM ",
         "password": "root-admin-password",
     })
     assert response.status_code == 200
@@ -31,7 +32,7 @@ def test_admin_registration_hashes_password(client, db):
     headers = _create_admin_and_login(client, db)
     response = client.post("/admin/register", headers=headers, json={
         "name": "Admin",
-        "email": "admin@example.com",
+        "email": "  Admin@Example.COM  ",
         "password": "secure-admin-password",
         "correct_password": "secure-admin-password",
     })
@@ -40,6 +41,43 @@ def test_admin_registration_hashes_password(client, db):
     assert admin is not None
     assert admin.password != "secure-admin-password"
     assert admin.password.startswith("$pbkdf2-sha256$")
+
+
+def test_admin_login_matches_legacy_mixed_case_email(client, db):
+    db.add(Admin(
+        name="Legacy Mixed Case Admin",
+        email="Legacy.Admin@Example.COM",
+        password=hash_password("legacy-admin-password"),
+    ))
+    db.commit()
+
+    response = client.post("/admin/login", json={
+        "email": "  LEGACY.ADMIN@example.com ",
+        "password": "legacy-admin-password",
+    })
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+
+
+def test_admin_registration_rejects_duplicate_legacy_mixed_case_email(client, db):
+    headers = _create_admin_and_login(client, db)
+    db.add(Admin(
+        name="Legacy Mixed Case Admin",
+        email="Legacy.Duplicate@Example.COM",
+        password=hash_password("legacy-admin-password"),
+    ))
+    db.commit()
+
+    response = client.post("/admin/register", headers=headers, json={
+        "name": "Duplicate Admin",
+        "email": "legacy.duplicate@example.com",
+        "password": "secure-admin-password",
+        "correct_password": "secure-admin-password",
+    })
+    assert response.status_code == 409
+    assert db.query(Admin).filter(
+        func.lower(Admin.email) == "legacy.duplicate@example.com"
+    ).count() == 1
 
 
 def test_admin_login_migrates_legacy_plaintext_password(client, db):
