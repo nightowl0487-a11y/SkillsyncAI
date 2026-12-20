@@ -249,3 +249,13 @@ def test_update_resume_rejects_files_over_size_limit(client, token_headers, db):
     )
     assert response.status_code == 413
     assert response.json()["detail"] == "Resume file must be 10 MB or smaller"
+
+def test_gist_model_rejects_prompt_over_limit_before_ai_call(client, token_headers, db):
+    create_student(db, sid=312)
+    response = client.post(
+        "/resume/gist-model",
+        json={"msg": "x" * 4001},
+        headers=token_headers,
+    )
+
+    assert response.status_code == 422
