@@ -44,3 +44,20 @@ def test_add_skill_requires_existing_student_profile(client, token_headers):
     )
     assert response.status_code == 404
     assert response.json()["detail"] == "Student profile not found"
+
+def test_student_cannot_delete_another_students_skill(client, token_headers, db):
+    _create_student(db, "testuser@example.com", "Current Student")
+    other = _create_student(db, "other-delete-skill@example.com", "Other Student")
+    private_skill = Skills(sid=other.sid, title="Private Skill")
+    db.add(private_skill)
+    db.commit()
+    db.refresh(private_skill)
+
+    response = client.delete(
+        f"/skills/delete-skill/{private_skill.skill_id}",
+        headers=token_headers,
+    )
+
+    assert response.status_code == 404
+    assert db.query(Skills).filter(Skills.skill_id == private_skill.skill_id).first() is not None
+

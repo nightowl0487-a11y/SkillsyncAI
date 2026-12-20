@@ -286,3 +286,37 @@ def test_gist_model_returns_bad_request_for_malformed_pdf(client, token_headers,
     assert response.status_code == 400
     assert response.json()["detail"] == "The uploaded PDF could not be parsed"
     parse_pdf.assert_called_once_with(resume.file_data)
+
+def test_student_cannot_delete_another_students_resume(client, token_headers, db):
+    create_student(db, sid=314)
+    other = Student(
+        name="Other Resume Owner",
+        dept="CS",
+        email="other-delete-resume@example.com",
+        year=2,
+        cgpa=8.0,
+        domain="Engineering",
+    )
+    db.add(other)
+    db.commit()
+    db.refresh(other)
+    private_resume = Resume(
+        sid=other.sid,
+        public_id="resume-other-private",
+        file_name="private.pdf",
+        file_data=b"%PDF-1.4 private",
+    )
+    db.add(private_resume)
+    db.commit()
+    db.refresh(private_resume)
+
+    response = client.delete("/resume/delete-resume", headers=token_headers)
+
+    assert response.status_code == 404
+    assert (
+        db.query(Resume)
+        .filter(Resume.r_id == private_resume.r_id)
+        .first()
+        is not None
+    )
+
