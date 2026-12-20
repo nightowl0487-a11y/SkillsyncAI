@@ -2,6 +2,7 @@ import hmac
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from auth.auth import create_access_token, get_current_user, hash_password, verify_password
@@ -36,7 +37,13 @@ def register_admin(
         password=hash_password(payload.password),
     )
     db.add(admin)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        # The functional unique index closes the race between the pre-check
+        # above and the insert when two registrations arrive concurrently.
+        raise HTTPException(status_code=409, detail="Admin email already registered") from exc
     db.refresh(admin)
 
     token = create_access_token({"sub": admin.email, "role": "admin"})

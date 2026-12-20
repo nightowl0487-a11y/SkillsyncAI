@@ -1,5 +1,5 @@
 from sqlalchemy.orm import declarative_base,Mapped
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, LargeBinary, JSON, func
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, LargeBinary, JSON, func, Index
 from sqlalchemy.dialects.postgresql import JSONB 
 
 Base = declarative_base()
@@ -46,6 +46,10 @@ class Admin(Base):
     email      = Column(String(50), unique=True, nullable=False)
     password   = Column(String(100), nullable=False)
     created_at = Column(DateTime, nullable=False, server_default=func.now())
+
+
+# Enforce administrator identity uniqueness even when concurrent requests race.
+Index("uq_admin_email_lower", func.lower(Admin.email), unique=True)
 
 
 class Project(Base):
