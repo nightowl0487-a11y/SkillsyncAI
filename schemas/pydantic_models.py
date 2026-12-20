@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional,List
 from datetime import datetime
 
@@ -152,8 +152,8 @@ class Assesment_Submisson(BaseModel):
 class AdminCreate(BaseModel):
     name: str
     email: str
-    password: str
-    correct_password: str
+    password: str = Field(min_length=12)
+    correct_password: str = Field(min_length=12)
 
 
 class AdminLogin(BaseModel):

@@ -21,8 +21,8 @@ def test_admin_registration_requires_admin_role(client):
     response = client.post("/admin/register", json={
         "name": "Attacker",
         "email": "attacker@example.com",
-        "password": "password",
-        "correct_password": "password",
+        "password": "weak-password-123",
+        "correct_password": "weak-password-123",
     })
     assert response.status_code == 401
 
@@ -79,3 +79,15 @@ def test_admin_login_rejects_invalid_password(client, db):
         "password": "wrong-password",
     })
     assert response.status_code == 401
+
+
+def test_admin_registration_rejects_short_password(client, db):
+    headers = _create_admin_and_login(client, db)
+    response = client.post("/admin/register", headers=headers, json={
+        "name": "Weak Password Admin",
+        "email": "weak-admin@example.com",
+        "password": "short-pass",
+        "correct_password": "short-pass",
+    })
+    assert response.status_code == 422
+    assert db.query(Admin).filter(Admin.email == "weak-admin@example.com").first() is None
