@@ -2,7 +2,7 @@ import pytest
 
 from auth.auth import hash_password
 from models.basemodel import Admin
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 
 
@@ -133,7 +133,16 @@ def test_admin_registration_rejects_short_password(client, db):
     assert response.status_code == 422
     assert db.query(Admin).filter(Admin.email == "weak-admin@example.com").first() is None
 
+
 def test_admin_email_unique_index_is_case_insensitive(db):
+    # Alembic owns this functional index; create_all() intentionally does not.
+    # Install the same constraint in the isolated SQLite test database.
+    db.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_email_lower "
+        "ON admin (lower(email))"
+    ))
+    db.commit()
+
     db.add(Admin(
         name="First Admin",
         email="Case.Unique@Example.COM",
