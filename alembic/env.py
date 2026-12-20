@@ -15,7 +15,9 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     """Generate migration SQL using the application's configured database URL."""
-    url = engine.url.render_as_string(hide_password=False)
+    # Offline SQL does not connect to the database; never include credentials
+    # in the rendered URL or generated migration output.
+    url = engine.url.render_as_string(hide_password=True)
     context.configure(
         url=url,
         target_metadata=target_metadata,
